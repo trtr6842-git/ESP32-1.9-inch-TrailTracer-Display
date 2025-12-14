@@ -65,12 +65,13 @@ volatile bool newDataAvailable = false;
 struct SharedData {
   uint8_t vehicleID;
   char vehicleStatus[32];
+  uint32_t vehicleMillis;
   char vBatt[32];
   char vCharge[32];
   char iCharge[32];
   char charge_status[32];
   char status_bits[32];
-  int charge_code;
+  uint32_t charge_code;
   char temperature[32];
   char s1_radius[32];
   char v5v[32];
@@ -100,12 +101,13 @@ void receiveCallback(const uint8_t *mac, const uint8_t *data, int len) {
     uint8_t vehicleID;
     char vehicleStatus[32], vBatt[32], vCharge[32], iCharge[32], charge_status[32], status_bits[32];
     char temperature[32], s1_radius[32], v5v[32], pid_output_str[32];
-    int charge_codeInt = 0;
+    uint32_t charge_codeInt = 0;
+    uint32_t vehicleMillis = 0;
     int lapFlagInt = 0;
 
     // Try parsing with new format (includes charge_code after status_bits)
-    int parsed = sscanf(buffer, "-%hhu %31s %31s %31s %31s %31s %31s %d %31s %31s %31s %31s %d",
-        &vehicleID, vehicleStatus, vBatt, vCharge, iCharge, charge_status, status_bits, &charge_codeInt,
+    int parsed = sscanf(buffer, "-%hhu %31s %u %31s %31s %31s %31s %31s %u %31s %31s %31s %31s %d",
+        &vehicleID, vehicleStatus, vehicleMillis, vBatt, vCharge, iCharge, charge_status, status_bits, &charge_codeInt,
         temperature, s1_radius, v5v, pid_output_str, &lapFlagInt);
 
     // Fallback to old format (without charge_code) if we didn't get at least 12 fields
@@ -138,6 +140,8 @@ void receiveCallback(const uint8_t *mac, const uint8_t *data, int len) {
       } else if (strcmp(vehicleStatus, "2") == 0) {
         Serial.print("charging");}
       
+        Serial.print(" | millis: ");
+      Serial.print(vehicleMillis);
       Serial.print(" | vBatt: ");
       Serial.print(vBatt);
       Serial.print(" | vCharge: ");
